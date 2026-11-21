@@ -5,7 +5,7 @@
  * Scope the run positionally (`epicurrents`, `epicurrents/core`) or to an edition with
  * `--profile <name>`; `--manifest <file>` checks out the exact commits a release manifest pins.
  * Without a profile every package published from a public source is set up; add `--include-private`
- * for a maintainer's full working tree. `external` packages (e.g. the OHIF viewer) are skipped unless
+ * for a maintainer's full working tree. `external` packages are skipped unless
  * `--include-external` is passed, which clones them only — their install and build stay manual.
  *
  * `--profile` and `--include-private` are read by `resolveSelection` in `scripts/profile.mjs`, which returns the
@@ -45,7 +45,7 @@ import { resolveSelection } from './profile.mjs'
  * @returns {boolean} - Whether this package is installed and built by our toolchain.
  */
 export function cloneDependency (pkg, repository, parent, ref, includeExternal = false) {
-    // External packages (heavy out-of-monorepo repos, e.g. the OHIF viewer) are skipped by default —
+    // External packages (heavy out-of-monorepo repos) are skipped by default —
     // they are large and only some editions need them. Pass `--include-external` to clone them. Checked
     // before cloning, not after, so the default setup never pulls them.
     if (pkg.external && !includeExternal) {
@@ -83,7 +83,7 @@ export function cloneDependency (pkg, repository, parent, ref, includeExternal =
         run('git pull --all', pkgDir)
     }
     // External packages are cloned (when opted in above) but never installed or built by our toolchain —
-    // they have their own (e.g. OHIF uses yarn with a bespoke procedure). Install and build them manually.
+    // they have their own. Install and build them manually.
     if (pkg.external) {
         console.info(`Package ${pkg.name} is external — cloned only; install and build it manually.`)
         return false

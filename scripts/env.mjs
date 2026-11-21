@@ -46,7 +46,7 @@ import path from 'path'
  * repository contains multiple packages and the package name does not match the repository name.
  * The `external` parameter marks a package that is not part of the monorepo and lives in the root directory. Such
  * packages are skipped by `setup` unless `--include-external` is passed, and even then are only cloned — never
- * installed or built by our toolchain (they have their own; e.g. OHIF uses yarn). Install and build them manually.
+ * installed or built by our toolchain (they have their own). Install and build them manually.
  * The `public` parameter (default true) marks whether the package is published from a public source. A public build
  * profile (one in `profiles/`) may not include a package with `public: false`, and the all-in default (no profile)
  * skips them so a fresh clone builds without access to any private repository; such packages are available only to
@@ -119,14 +119,6 @@ export const packages = new Map([
         /** Rename the package to the map item key value (here 'interface'). */
         rename: true,
         repository: 'https://github.com/epicurrents/interface',
-    }],
-    /** Add OHIF viewer last. */
-    ['ohif', {
-        branch: 'release/3.9',
-        external: true,
-        name: 'ohif',
-        rename: true,
-        repository: 'https://github.com/OHIF/Viewers.git',
     }],
 ])
 /**

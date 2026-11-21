@@ -29,6 +29,7 @@ import { registerHtm } from './modules/htm'
 import { registerImage } from './modules/image'
 import { registerPdf } from './modules/pdf'
 import { registerPsg } from './modules/psg'
+import { registerRad } from './modules/rad'
 import { registerVideo } from './modules/video'
 
 /** A registrar composes one modality's core module, readers and interface UI. */
@@ -43,5 +44,6 @@ export const MODULE_REGISTRARS: Record<string, ModuleRegistrar> = {
     image: registerImage,
     pdf: registerPdf,
     psg: registerPsg,
+    rad: registerRad,
     video: registerVideo,
 }

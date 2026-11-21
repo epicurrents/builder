@@ -26,6 +26,6 @@ export default {
         'pyodide-service',
     ],
     setup: {
-        activeModules: ['audio', 'eeg', 'emg', 'htm', 'image', 'pdf', 'video'],
+        activeModules: ['audio', 'eeg', 'emg', 'htm', 'image', 'pdf', 'rad', 'video'],
     },
 }

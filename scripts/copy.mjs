@@ -7,7 +7,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import { copyFolderRecursive, parseArgs, sep } from './util.mjs'
+import { copyFolderRecursive, parseArgs } from './util.mjs'
 import { interfaceDir, rootDir, workerPaths } from './env.mjs'
 
 const { options, scopes } = parseArgs()
@@ -42,24 +42,8 @@ if (options.has('from') || options.has('to')) {
         console.info(`Creating missing dist directory.`)
         fs.mkdirSync(dest, { recursive: true })
     }
-    const onlyOhif = scopes[0] === 'ohif'
     const onlyWorkers = scopes[0] === 'workers'
-    if (!onlyWorkers) {
-        const folder = options.get('prod') === true ? 'build' : 'public'
-        // Copy all compiled OHIF viewer files into the ohif directory under public assets.
-        const ohifDest = path.join(rootDir, interfaceDir, folder, 'ohif')
-        if (!fs.existsSync(ohifDest)) {
-            console.info(`Creating missing ohif directory.`)
-            fs.mkdirSync(ohifDest, { recursive: true })
-        }
-        console.info(`Copying OHIF viewer files to ${ohifDest}...`)
-        copyFolderRecursive(
-            [rootDir, 'ohif', 'platform', 'app', 'dist'].join(sep),
-            ohifDest,
-        )
-        console.info(`All OHIF viewer files copied to ${ohifDest}.`)
-    }
-    if (!onlyOhif) {
+    {
         // Copy compiled workers into the dedicated workers directory.
         const workersPath = path.join(dest, 'workers')
         if (!fs.existsSync(workersPath)) {
@@ -75,7 +59,7 @@ if (options.has('from') || options.has('to')) {
             )
         })
     }
-    if (!onlyOhif && !onlyWorkers) {
+    if (!onlyWorkers) {
         // Copy all compiled assets and their license files into the epicurrents directory.
         const epicPath = path.join(dest, 'epicurrents')
         if (!fs.existsSync(epicPath)) {

@@ -25,10 +25,9 @@ builder/
   epicurrents/        cloned @epicurrents/* packages (git-ignored)
   interface/          cloned Vue 3 interface application (git-ignored)
   util/               cloned standalone utility packages (git-ignored)
-  ohif/               cloned OHIF radiology viewer integration (git-ignored)
 ```
 
-After a successful setup the `epicurrents/`, `interface/`, `util/` and `ohif/` directories are populated with independent git checkouts. Because they are git-ignored, this repository stays small and only tracks the tooling that assembles them.
+After a successful setup the `epicurrents/`, `interface/` and `util/` directories are populated with independent git checkouts. Because they are git-ignored, this repository stays small and only tracks the tooling that assembles them.
 
 ## Architecture in brief
 
@@ -51,7 +50,6 @@ A more detailed package catalogue is in the [library structure](https://docs.epi
 
 - **Node.js** 22.12 or newer (Active LTS) and **npm** 11 or newer. Required by Vite 7 (`engines: ^20.19.0 || >=22.12.0`) and by the build scripts' use of `import.meta.dirname` (Node 20.11+). Older Node fails in confusing ways — an undefined `rootDir` rather than a clear version error — so the root `package.json` pins `engines.node` to `>=22.12.0`.
 - **git** with access to the package repositories.
-- **yarn** — only if you build the optional OHIF radiology integration (OHIF uses yarn).
 - A modern **Chromium-based browser** to run the viewer (the interface requires Chromium APIs).
 
 ## Quick start
@@ -91,7 +89,7 @@ The manifest pins *sources*; the committed root `package-lock.json` pins the dep
 
 ## Choosing which packages to build
 
-The package registry is defined in **`scripts/env.mjs`** as the exported `packages` map. Each top-level key is a logical group (`util`, `epicurrents`, `interface`, `ohif`) and also the directory the group is cloned into. Edit this map to add, remove, or pin packages; profiles then select from it.
+The package registry is defined in **`scripts/env.mjs`** as the exported `packages` map. Each top-level key is a logical group (`util`, `epicurrents`, `interface`) and also the directory the group is cloned into. Edit this map to add, remove, or pin packages; profiles then select from it.
 
 ```js
 export const packages = new Map([
@@ -125,7 +123,7 @@ Each package descriptor supports:
 | `repository` | string | Override the group's base repository URL for this one package. |
 | `prebuild` | string[] | Shell commands run inside the package folder before building it. |
 | `rename` | boolean | Rename the cloned folder to the map key (used when the repo name differs). |
-| `external` | boolean | The package is not part of the workspace and is installed at the repository root; setup clones it but leaves install and build to you (e.g. OHIF, which uses yarn). |
+| `external` | boolean | The package is not part of the workspace and is installed at the repository root; setup clones it but leaves install and build to you. |
 | `public` | boolean | Whether the package is published from a public source (default true). A public profile may not name a `public: false` package, and the default setup skips them, so a fresh clone builds without access to any private repository. Pass `--include-private` to include them in a maintainer's full working tree. |
 
 Ordering matters: `util` packages are built before `epicurrents`, and within `epicurrents`, `core` must come first because every other package depends on it.
@@ -159,7 +157,7 @@ The same scoping works for `update`, `instl`, `clean`, `build:asset` and `build:
 | `npm run typecheck` | `scripts/typecheck.mjs` | Run `tsc --noEmit` over every library package and print a ✓/✗ summary. |
 | `npm run start` | — | Copy workers, then launch the interface Vite dev server. |
 | `npm run build:app` | — | Build the interface's own standalone app with every module (quick demos). |
-| `npm run build:dev` | — | Full development stack: assets + OHIF + copy + app. |
+| `npm run build:dev` | — | Full development stack: assets + copy + app. |
 | `npm run test` | — | Run every package's test suite (`vitest`). |
 | `npm run test:e2e` | `e2e/` | Run the browser tests against a built edition; see [e2e/README.md](e2e/README.md). |
 
@@ -183,14 +181,6 @@ npm run typecheck epicurrents/core  # scope to one package
 ```
 
 `scripts/typecheck.mjs` runs `tsc --noEmit` over every `util/*` and `epicurrents/*` package that is present, prints a ✓/✗ per package, and exits non-zero if any failed — so it reports every regression in one pass and can gate CI.
-
-## Optional: OHIF radiology integration
-
-The OHIF viewer is an `external` package — the setup script clones it but does not build it automatically because it uses yarn and its own toolchain. To build it into the interface:
-
-```bash
-npm run build:ohif:dev
-```
 
 ## Optional: source localisation lead fields
 

@@ -10,7 +10,7 @@
  * `@epicurrents/core`; the `util/*` packages are external, standalone utilities that core
  * depends on (never the reverse) so a core change cannot break them, but they can be swept
  * as cheap extra coverage. The `interface` package is Vue and is type-checked by its own
- * `vue-tsc` build; external packages (e.g. ohif) are skipped.
+ * `vue-tsc` build; external packages are skipped.
  *
  * Usage:
  *   node scripts/typecheck.mjs                  # every library package
@@ -38,7 +38,7 @@ if (!fs.existsSync(tsc)) {
 }
 
 // Flatten the package map into { namespace, name, dir } entries. The interface is Vue
-// (checked by vue-tsc in its own build) and ohif is external, so neither is tsc-swept here.
+// (checked by vue-tsc in its own build) and external packages have their own toolchain, so neither is tsc-swept here.
 const targets = []
 for (const [namespace, group] of packages) {
     if (group.external || namespace === 'interface') {

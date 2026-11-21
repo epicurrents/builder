@@ -116,7 +116,6 @@ builder/
   epicurrents/        cloned @epicurrents/* packages (git-ignored)
   interface/          cloned Vue 3 interface application (git-ignored)
   util/               cloned standalone utility packages (git-ignored)
-  ohif/               cloned OHIF radiology viewer integration (git-ignored)
 ```
 
 ---

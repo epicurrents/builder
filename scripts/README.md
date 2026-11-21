@@ -39,7 +39,7 @@ A group either carries a `packages` array (each entry a package descriptor) or i
 | `repository` | string | Override the group's base repository URL for this package. |
 | `prebuild` | string[] | Commands run inside the package folder before building it. |
 | `rename` | boolean | Rename the cloned folder to the map key, for when the repository name differs. |
-| `external` | boolean | Not part of the workspace — cloned into the repository root, with install and build left to you (OHIF, which uses yarn). |
+| `external` | boolean | Not part of the workspace — cloned into the repository root, with install and build left to you. |
 | `public` | boolean | Whether the package is published from a public source. Defaults to true. |
 
 **The `public` flag is load-bearing.** A public profile may not name a `public: false` package, and the default setup skips them so a fresh clone builds without access to any private repository. Keep it in step with the repositories' actual visibility — the public/local profile split and the release workflow's "only public editions" guarantee both rest on it.
@@ -73,8 +73,7 @@ Both forms of an option are accepted. Options that take a value consume the next
 | `manifest.mjs` | Record every package's exact commit for an edition into `dist/<edition>/manifest.json`. |
 | `profile.mjs` | Load and validate a profile, and resolve arguments into a package selection. Enforces the public/non-public rule. |
 | `typecheck.mjs` | `tsc --noEmit` over every present `util/*` and `epicurrents/*` package, with a ✓/✗ summary. |
-| `copy.mjs` | Copy compiled worker bundles and OHIF assets into the interface. Also does explicit `--from`/`--to` copies for `prebuild` steps. |
-| `convert.mjs` | Convert assets for production use. |
+| `copy.mjs` | Copy compiled worker bundles into the interface. Also does explicit `--from`/`--to` copies for `prebuild` steps. |
 | `env.mjs` | The package registry and shared paths. |
 | `util.mjs` | Filesystem helpers, argument parsing, and the `run()` command wrapper. |
 
