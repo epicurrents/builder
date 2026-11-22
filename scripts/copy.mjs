@@ -43,22 +43,20 @@ if (options.has('from') || options.has('to')) {
         fs.mkdirSync(dest, { recursive: true })
     }
     const onlyWorkers = scopes[0] === 'workers'
-    {
-        // Copy compiled workers into the dedicated workers directory.
-        const workersPath = path.join(dest, 'workers')
-        if (!fs.existsSync(workersPath)) {
-            console.info(`Creating missing workers directory.`)
-            fs.mkdirSync(workersPath, { recursive: true })
-        }
-        workerPaths.forEach(sourcePath => {
-            copyFolderRecursive(
-                path.join(rootDir, ...sourcePath),
-                workersPath,
-                '',
-                ['.worker.js'],
-            )
-        })
+    // Copy compiled workers into the dedicated workers directory.
+    const workersPath = path.join(dest, 'workers')
+    if (!fs.existsSync(workersPath)) {
+        console.info(`Creating missing workers directory.`)
+        fs.mkdirSync(workersPath, { recursive: true })
     }
+    workerPaths.forEach(sourcePath => {
+        copyFolderRecursive(
+            path.join(rootDir, ...sourcePath),
+            workersPath,
+            '',
+            ['.worker.js'],
+        )
+    })
     if (!onlyWorkers) {
         // Copy all compiled assets and their license files into the epicurrents directory.
         const epicPath = path.join(dest, 'epicurrents')
