@@ -1,7 +1,7 @@
 /**
  * A radiology study shown in a side pane beside the recording it is attached to: offered in the footer, framed beside
- * the recording in its own theme, closed by the framed page's Back, and handed between the pane and the radiology view
- * so one viewer page runs at a time.
+ * the recording in its own theme, closed by the framed page's Back, handed between the pane and the radiology view
+ * so one viewer page runs at a time, and told the electrodes of the event under the pointer.
  *
  * The viewer page is a stand-in written to the fixtures, so the test needs no DICOM viewer. Run against an edition
  * that registers EEG and radiology, such as `full`.
@@ -17,12 +17,21 @@ import { attachWarnings, collectProblems, settledState, unexpectedFailures } fro
 
 const VIEWER_PAGE = 'stand-in-viewer.html'
 
-/** A page standing in for a radiology viewer: dark, with a Back button that asks its parent for the way back. */
+/**
+ * A page standing in for a radiology viewer: dark, with a Back button that asks its parent for the way back, and
+ * keeping the messages its parent posts to it in `window.received`.
+ */
 const STAND_IN = `<!doctype html>
 <html><head><meta charset="utf-8"><title>Stand-in viewer</title></head>
 <body style="margin:0;background:#000;color:#ccc;font:14px sans-serif">
 <button id="back" type="button">Back</button>
 <script>
+window.received = []
+window.addEventListener('message', event => {
+    if (event.source === window.parent) {
+        window.received.push({ data: event.data, origin: event.origin })
+    }
+})
 document.getElementById('back').addEventListener('click', () => {
     window.parent.postMessage({ type: 'epicurrents:radiology:return' }, window.location.origin)
 })
@@ -114,6 +123,42 @@ test('one viewer page runs at a time between the pane and the radiology view', a
         .toBe('biosignal')
     await expect(page.locator('[data-component="radiology-pane"] iframe')).toHaveCount(1)
     await expect.poll(() => viewerFrames(page)).toBe(1)
+    await attachWarnings(problems)
+    expect(unexpectedFailures(problems)).toEqual([])
+})
+
+test('the electrodes of the event under the pointer are posted into the pane', async ({ page }) => {
+    const problems = collectProblems(page)
+    await openRecordingWithStudy(page)
+    await page.locator('.pane-toggle', { hasText: 'Radiology' }).click()
+    await expect.poll(() => viewerFrames(page)).toBe(1)
+    const { electrode, eventId } = await page.evaluate(() => {
+        const recording = (window as any).__EPICURRENTS__.APP.runtime.APP.activeDataset.activeResources[0]
+        // The record montage lists the setup's channels, and those the file does not carry map to no signal.
+        const recorded = recording.recordMontage.channels.find((channel: { active: number }) => channel.active >= 0)
+        const [event] = recording.addEventsFromTemplates(null, {
+            channels: [recorded.name],
+            class: 'event',
+            duration: 2,
+            priority: 400,
+            start: 1,
+            value: 'Contact event',
+        })
+        return { electrode: recorded.name as string, eventId: event.id as string }
+    })
+    const frame = page.frames().find(f => f.url().includes(VIEWER_PAGE))!
+    const received = () => frame.evaluate(() => (window as unknown as { received: unknown[] }).received)
+    const label = page.locator(`[data-component="annotation-labels"] [data-annotation-id="${eventId}"] button.label`)
+    await label.hover()
+    await expect.poll(received).toEqual([
+        { data: { contacts: [electrode], type: 'epicurrents:radiology:highlight' }, origin: new URL(page.url()).origin },
+    ])
+    await page.locator('[data-component="radiology-pane"] .header').hover()
+    await expect.poll(async () => (await received()).length).toBe(2)
+    expect((await received())[1]).toEqual({
+        data: { type: 'epicurrents:radiology:clear' },
+        origin: new URL(page.url()).origin,
+    })
     await attachWarnings(problems)
     expect(unexpectedFailures(problems)).toEqual([])
 })
