@@ -77,9 +77,13 @@ export const packages = new Map([
             { name: 'doc-module' },
             { name: 'eeg-module' },
             { name: 'emg-module' },
+            // Private repository.
+            { name: 'meg-module', public: false },
             { name: 'ncs-module' },
             // Private repository.
             { name: 'psg-module', public: false },
+            // Private repository.
+            { name: 'seeg-module', public: false },
             { name: 'tab-module' },
             // Source type readers.
             { name: 'api-reader', public: false },
