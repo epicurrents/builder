@@ -1,7 +1,8 @@
 /**
  * A radiology study shown in a side pane beside the recording it is attached to: offered in the footer, framed beside
  * the recording in its own theme, closed by the framed page's Back, handed between the pane and the radiology view
- * so one viewer page runs at a time, and told the electrodes of the event under the pointer.
+ * so one viewer page runs at a time, told the electrodes of the event under the pointer, resized over its frame,
+ * giving the keyboard back to the recording, and leaving the recording's plot a WebGL context.
  *
  * The viewer page is a stand-in written to the fixtures, so the test needs no DICOM viewer. Run against an edition
  * that registers EEG and radiology, such as `full`.
@@ -73,6 +74,27 @@ const openRecordingWithStudy = async (page: Page) => {
 
 /** How many frames hold the stand-in viewer page. */
 const viewerFrames = (page: Page) => page.locator(`iframe[src*="${VIEWER_PAGE}"]`).count()
+
+/**
+ * Where the pane's divider is: the innermost split panel holding the pane, since a view's own panel holds it further
+ * down. The divider is drawn 0 px wide and grabbed by its hit area, so this is a position to press, not an element.
+ */
+const paneDivider = (page: Page) => page.evaluate(() => {
+    let found = null as { x: number, y: number } | null
+    const find = (root: Document | ShadowRoot) => {
+        for (const element of root.querySelectorAll('*')) {
+            if (element.tagName === 'WA-SPLIT-PANEL' && element.querySelector('[data-component="radiology-pane"]')) {
+                const rect = element.shadowRoot!.querySelector('[part~="divider"]')!.getBoundingClientRect()
+                found = { x: rect.x + rect.width/2, y: rect.y + rect.height/2 }
+            }
+            if (element.shadowRoot) {
+                find(element.shadowRoot)
+            }
+        }
+    }
+    find(document)
+    return found!
+})
 
 /** The computed background colour of the first element matching `selector`. */
 const background = (page: Page, selector: string) =>
@@ -161,4 +183,79 @@ test('the electrodes of the event under the pointer are posted into the pane', a
     })
     await attachWarnings(problems)
     expect(unexpectedFailures(problems)).toEqual([])
+})
+
+test('the divider follows the pointer over the pane\'s frame and lets go there', async ({ page }) => {
+    const problems = collectProblems(page)
+    await openRecordingWithStudy(page)
+    await page.locator('.pane-toggle', { hasText: 'Radiology' }).click()
+    await expect.poll(() => viewerFrames(page)).toBe(1)
+    const pane = page.locator('[data-component="radiology-pane"]')
+    const width = async () => Math.round((await pane.boundingBox())!.width)
+    const before = await width()
+    const { x, y } = await paneDivider(page)
+    // Narrowing the pane takes the pointer over the frame, which would take the drag's pointer events.
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 200, y, { steps: 10 })
+    await expect.poll(width).toBeLessThan(before - 150)
+    await page.mouse.up()
+    const released = await width()
+    // Released over the frame, the drag is over: moving back leaves the divider where it was let go.
+    await page.mouse.move(x - 200, y, { steps: 10 })
+    await page.waitForTimeout(300)
+    expect(await width()).toBe(released)
+    await attachWarnings(problems)
+    expect(unexpectedFailures(problems)).toEqual([])
+})
+
+test('a press on the recording takes the keyboard back from the pane\'s frame', async ({ page }) => {
+    const problems = collectProblems(page)
+    await openRecordingWithStudy(page)
+    await page.locator('.pane-toggle', { hasText: 'Radiology' }).click()
+    await expect.poll(() => viewerFrames(page)).toBe(1)
+    const viewStart = () => page.evaluate(() =>
+        (window as any).__EPICURRENTS__.APP.runtime.APP.activeDataset.activeResources[0].viewStart as number
+    )
+    // Focus the framed page, as a click into a radiology viewer does.
+    await page.frameLocator(`iframe[src*="${VIEWER_PAGE}"]`).locator('#back').focus()
+    const start = await viewStart()
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(300)
+    expect(await viewStart()).toBe(start)
+    const viewer = (await page.locator('[data-component="biosignal-interface"] .viewer').first().boundingBox())!
+    await page.mouse.click(viewer.x + viewer.width*0.4, viewer.y + viewer.height*0.5)
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(viewStart).toBeGreaterThan(start)
+    await attachWarnings(problems)
+    expect(unexpectedFailures(problems)).toEqual([])
+})
+
+test('the recording\'s plot takes a new WebGL context when the browser drops its own', async ({ page }) => {
+    const problems = collectProblems(page)
+    await openRecordingWithStudy(page)
+    /** The signal plot's state: a live context on a canvas in the page, and how many traces it draws. */
+    const plotState = () => page.evaluate(() => {
+        const plot = (window as any).__EPICURRENTS__.APP.runtime.APP.plots.get('biosignal')
+        return {
+            connected: plot._canvas.isConnected as boolean,
+            lost: plot._context.isContextLost() as boolean,
+            traces: plot._traces.length as number,
+        }
+    })
+    const before = await plotState()
+    expect(before).toMatchObject({ connected: true, lost: false })
+    expect(before.traces).toBeGreaterThan(0)
+    // A framed radiology viewer creates contexts in the same renderer process; Chrome drops the oldest, the plot's.
+    await page.evaluate(() => {
+        (window as any).heldContexts = Array.from({ length: 20 }, () =>
+            document.createElement('canvas').getContext('webgl2')
+        )
+    })
+    await expect.poll(plotState).toEqual({ ...before, lost: false })
+    await attachWarnings(problems)
+    expect(unexpectedFailures(problems).filter(problem =>
+        !/Too many active WebGL contexts|lost its WebGL context/.test(problem)
+    )).toEqual([])
+    expect(problems.some(problem => /lost its WebGL context/.test(problem))).toBe(true)
 })
