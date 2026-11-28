@@ -189,6 +189,17 @@ export const psgSignals = (seconds: number): SyntheticSignal[] => [
     { label: 'Snore', unit: 'uV', physical: [-500, 500], samplesPerRecord: 256, wave: sine(80, 60) },
 ]
 
+/** The nineteen electrodes of the 10-20 system, each with an alpha rhythm of its own frequency and phase. */
+export const eeg1020Signals = (): SyntheticSignal[] => [
+    'Fp1', 'Fp2', 'F3', 'F4', 'C3', 'C4', 'P3', 'P4', 'O1', 'O2', 'F7', 'F8', 'T7', 'T8', 'P7', 'P8', 'Fz', 'Cz', 'Pz',
+].map((label, i) => ({
+    label: `EEG ${label}`,
+    unit: 'uV',
+    physical: [-500, 500],
+    samplesPerRecord: 256,
+    wave: sum(sine(8 + i/4, 30, i), sine(0.5, 20)),
+}))
+
 /** One sleep stage per 30-second epoch, cycling through the stages so every one appears. */
 export const stageAnnotations = (epochs: number): SyntheticAnnotation[] => {
     const stages = ['W', 'N1', 'N2', 'N3', 'N2', 'R']

@@ -7,7 +7,7 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { psgSignals, stageAnnotations, writeEdf } from './fixtures/edf.ts'
+import { eeg1020Signals, psgSignals, stageAnnotations, writeEdf } from './fixtures/edf.ts'
 import { writePng, writeWav } from './fixtures/media.ts'
 
 export const FIXTURE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '.fixtures')
@@ -55,6 +55,11 @@ export default function globalSetup () {
             recordDuration: 1,
             recordOnsets: Array.from({ length: STUDY_SECONDS }, (_, i) => (i < half ? i : i + 60)),
         })
+    )
+    // A routine EEG on the 10-20 electrodes, for the montage tests.
+    fs.writeFileSync(
+        path.join(FIXTURE_DIR, 'eeg-1020.edf'),
+        writeEdf({ signals: eeg1020Signals(), records: 120, recordDuration: 1 })
     )
     fs.writeFileSync(path.join(FIXTURE_DIR, 'gradient.png'), writePng(...IMAGE_SIZE))
     fs.writeFileSync(path.join(FIXTURE_DIR, 'tone.wav'), writeWav(SOUND_SECONDS))
