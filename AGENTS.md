@@ -98,6 +98,20 @@ Comments and docstrings describe the code's **current contract** — what it doe
 - **Keep the `@package` / `@copyright` / `@license` header** on every package source file.
 - **Wrap TypeScript source at a 120-column soft cap** — code, docstrings and comments alike. The one exception: `@param` docstrings stay on a single line regardless of length, because wrapping them renders poorly in the VS Code hover. Do **not** hard-wrap Markdown prose: one line per paragraph, since docs are read as rendered output at varying widths.
 
+## Class member ordering
+
+Class members are arranged in five groups, in this order, and sorted alphabetically by name within each group:
+
+1. Protected properties
+2. Constructor
+3. Getters and setters, paired by property name with the getter first
+4. Protected methods
+5. Public methods
+
+Static members come above all five, properties before methods and each kind alphabetical, and a static getter or setter sorts with the static properties. The few public properties a class has follow the protected properties in the first group. A member's group is its modifier, not its name: a method without `protected` belongs with the public methods even when its name starts with an underscore, so a method meant to be internal is declared `protected` rather than only named like one. A file that exports only types and interfaces sorts its declarations alphabetically, with no grouping by kind.
+
+The order is what lets a reader find a member without searching, and it only works while every class keeps it. Place a new member in its group when adding it rather than next to the code that prompted it, and keep a reordering in a commit of its own, since a moved member drowns a behaviour change in the diff.
+
 ---
 
 ## Repository layout
