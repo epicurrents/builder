@@ -7,7 +7,9 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { accWristSignals, eeg1020Signals, psgSignals, stageAnnotations, writeEdf } from './fixtures/edf.ts'
+import {
+    accWristSignals, eeg1020Signals, emgNeedleSignals, psgSignals, stageAnnotations, writeEdf,
+} from './fixtures/edf.ts'
 import { writePng, writeWav } from './fixtures/media.ts'
 
 export const FIXTURE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '.fixtures')
@@ -23,6 +25,9 @@ export const LONG_STUDY_SECONDS = 4 * 3600
 
 /** Length of the accelerometry study in seconds. */
 export const ACC_STUDY_SECONDS = 120
+
+/** Length of the needle EMG study in seconds. */
+export const EMG_STUDY_SECONDS = 10
 
 /** Size of the image fixture in pixels, and length of the sound fixture in seconds. */
 export const IMAGE_SIZE = [64, 48] as const
@@ -68,6 +73,11 @@ export default function globalSetup () {
     fs.writeFileSync(
         path.join(FIXTURE_DIR, 'acc-wrists.edf'),
         writeEdf({ signals: accWristSignals(), records: ACC_STUDY_SECONDS, recordDuration: 1 })
+    )
+    // Ten seconds of one needle EMG channel at 48 kHz, for the EMG tests.
+    fs.writeFileSync(
+        path.join(FIXTURE_DIR, 'emg-needle.edf'),
+        writeEdf({ signals: emgNeedleSignals(), records: EMG_STUDY_SECONDS * 10, recordDuration: 0.1 })
     )
     fs.writeFileSync(path.join(FIXTURE_DIR, 'gradient.png'), writePng(...IMAGE_SIZE))
     fs.writeFileSync(path.join(FIXTURE_DIR, 'tone.wav'), writeWav(SOUND_SECONDS))

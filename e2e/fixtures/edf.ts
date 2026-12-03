@@ -153,6 +153,12 @@ const sine = (hz: number, amplitude: number, phase = 0) =>
     (t: number) => amplitude * Math.sin(2 * Math.PI * hz * t + phase)
 const sum = (...waves: ((t: number) => number)[]) => (t: number) => waves.reduce((acc, w) => acc + w(t), 0)
 
+/** One needle EMG channel at 48 kHz in 0.1 s records, as a host stores a converted EMG export: a 100 Hz sine of
+ * 1000 µV, so a read from the wrong place or at the wrong scale shows in its crossings and its peak. */
+export const emgNeedleSignals = (): SyntheticSignal[] => [{
+    label: 'EMG', unit: 'uV', physical: [-5000, 5000], samplesPerRecord: 4800, wave: sine(100, 1000),
+}]
+
 /** The C4-M1 waveform: alpha over a slow wave whose period is no whole number of seconds. */
 export const c4m1Wave = sum(sine(10, 30), sine(0.37, 40))
 

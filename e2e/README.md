@@ -15,7 +15,7 @@ npm run install:browsers                 # once: Playwright's Chromium
 npm test                                 # or `npm run test:e2e` from the builder root
 ```
 
-`E2E_EDITION=<name>` tests another edition. The native media tests need one that registers audio, image and video, the side pane tests one that registers EEG and radiology, and the accelerometry tests one that registers `acc/edf-file`; `full` does all three, and the tests skip themselves on an edition that does not. `E2E_PORT` moves the server off 4173. `npx playwright show-report` opens the last run's report, with the screenshots each test takes and the warnings the page logged.
+`E2E_EDITION=<name>` tests another edition. The native media tests need one that registers audio, image and video, the side pane tests one that registers EEG and radiology, the accelerometry tests one that registers `acc/edf-file`, and the EMG tests one that registers `emg/edf-file`; `full` does all four, and the tests skip themselves on an edition that does not. `E2E_PORT` moves the server off 4173. `npx playwright show-report` opens the last run's report, with the screenshots each test takes and the warnings the page logged.
 
 ## How it works
 
