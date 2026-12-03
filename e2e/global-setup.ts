@@ -7,7 +7,7 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { eeg1020Signals, psgSignals, stageAnnotations, writeEdf } from './fixtures/edf.ts'
+import { accWristSignals, eeg1020Signals, psgSignals, stageAnnotations, writeEdf } from './fixtures/edf.ts'
 import { writePng, writeWav } from './fixtures/media.ts'
 
 export const FIXTURE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '.fixtures')
@@ -20,6 +20,9 @@ export const STUDY_SECONDS = 20 * 60
  * is read in several parts and a slow read leaves most of the window still loading when the view could be drawn.
  */
 export const LONG_STUDY_SECONDS = 4 * 3600
+
+/** Length of the accelerometry study in seconds. */
+export const ACC_STUDY_SECONDS = 120
 
 /** Size of the image fixture in pixels, and length of the sound fixture in seconds. */
 export const IMAGE_SIZE = [64, 48] as const
@@ -60,6 +63,11 @@ export default function globalSetup () {
     fs.writeFileSync(
         path.join(FIXTURE_DIR, 'eeg-1020.edf'),
         writeEdf({ signals: eeg1020Signals(), records: 120, recordDuration: 1 })
+    )
+    // Two minutes of two wrist sensors, for the accelerometry tests.
+    fs.writeFileSync(
+        path.join(FIXTURE_DIR, 'acc-wrists.edf'),
+        writeEdf({ signals: accWristSignals(), records: ACC_STUDY_SECONDS, recordDuration: 1 })
     )
     fs.writeFileSync(path.join(FIXTURE_DIR, 'gradient.png'), writePng(...IMAGE_SIZE))
     fs.writeFileSync(path.join(FIXTURE_DIR, 'tone.wav'), writeWav(SOUND_SECONDS))

@@ -15,9 +15,11 @@
 export default {
     label: 'Full',
     packages: [
+        'acc-module',
         'doc-module',
         'eeg-module',
         'emg-module',
+        'csv-reader',
         'dicom-reader',
         'edf-reader',
         'htm-reader',
@@ -26,6 +28,6 @@ export default {
         'pyodide-service',
     ],
     setup: {
-        activeModules: ['audio', 'eeg', 'emg', 'htm', 'image', 'pdf', 'rad', 'video'],
+        activeModules: ['acc', 'audio', 'eeg', 'emg', 'htm', 'image', 'pdf', 'rad', 'video'],
     },
 }

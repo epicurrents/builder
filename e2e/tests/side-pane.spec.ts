@@ -14,7 +14,7 @@ import fs from 'fs'
 import path from 'path'
 import { expect, test, type Page } from '@playwright/test'
 import { FIXTURE_DIR } from '../global-setup'
-import { attachWarnings, collectProblems, settledState, unexpectedFailures } from './helpers'
+import { attachWarnings, collectProblems, sectionImporter, settledState, unexpectedFailures } from './helpers'
 
 const VIEWER_PAGE = 'stand-in-viewer.html'
 
@@ -57,7 +57,7 @@ const openRecordingWithStudy = async (page: Page) => {
     })
     test.skip(!registered, 'The edition does not register EEG and radiology; run these against the full edition.')
     await page.locator('.epicv-menubar wa-button', { hasText: 'File' }).click()
-    const importer = page.locator('wa-dropdown-item', { hasText: 'Open EDF' }).first()
+    const importer = sectionImporter(page, 'Electroencephalography', 'Open EDF')
     await importer.hover()
     const chooser = page.waitForEvent('filechooser')
     await importer.locator('wa-dropdown-item', { hasText: 'From file' }).click()

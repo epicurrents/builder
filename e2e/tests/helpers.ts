@@ -53,6 +53,18 @@ export const attachWarnings = async (problems: string[]) => {
 }
 
 /**
+ * A format's submenu in the open File menu, taken from its module's section: the menu sections importers by module,
+ * under the module's full name, and two modules reading one format give their submenus the same label.
+ * @param page - The page to drive.
+ * @param section - The module's full name, as the section header shows it, e.g. `Electroencephalography`.
+ * @param label - The submenu's label, e.g. `Open EDF`.
+ */
+export const sectionImporter = (page: Page, section: string, label: string) => page.locator(
+    `xpath=//h2[normalize-space()='${section}']`
+    + `/following-sibling::wa-dropdown-item[starts-with(normalize-space(.), '${label} ')][1]`,
+)
+
+/**
  * Load the edition, accept the disclaimer and open a fixture through File → Open polysomnography → From file, then
  * select it in the dataset list.
  * @param page - The page to drive.

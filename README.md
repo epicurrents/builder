@@ -36,8 +36,8 @@ Epicurrents is a pseudo-monorepo: each package is an independently versioned rep
 | Layer | Packages | Role |
 |---|---|---|
 | **Core** | `core` | Shared runtime, base classes, state manager, worker infrastructure. Everything depends on it. |
-| **File readers** | `edf-reader`, `dicom-reader`, `wav-reader`, `htm-reader`, `pdf-reader` | Parse a specific file format into a structured signal/document representation, each in its own web worker. |
-| **Study modules** | `eeg-module`, `emg-module`, `ncs-module`, `doc-module`, `tab-module` | Add display and interaction for one modality (Vue components, actions, settings). |
+| **File readers** | `edf-reader`, `dicom-reader`, `csv-reader`, `wav-reader`, `htm-reader`, `pdf-reader` | Parse a specific file format into a structured signal/document representation, each in its own web worker. |
+| **Study modules** | `eeg-module`, `acc-module`, `emg-module`, `ncs-module`, `doc-module`, `tab-module` | Add display and interaction for one modality (Vue components, actions, settings). |
 | **Services** | `pyodide-service`, `onnx-service` | Optional capabilities in a separate worker — Python (scipy/MNE) analysis, ONNX inference. |
 | **Interface** | `interface` | The Vue 3 application the builder mounts the chosen modules into. |
 | **Utilities** | `asymmetric-io-mutex`, `scoped-event-bus`, `scoped-event-log` | Standalone helpers with no dependency on the core runtime, published unscoped. |

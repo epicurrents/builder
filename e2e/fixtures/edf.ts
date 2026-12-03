@@ -189,6 +189,20 @@ export const psgSignals = (seconds: number): SyntheticSignal[] => [
     { label: 'Snore', unit: 'uV', physical: [-500, 500], samplesPerRecord: 256, wave: sine(80, 60) },
 ]
 
+/**
+ * Two wrist sensors under the axis names the platform's acc plugin stores, the left before the right in the platform's
+ * laterality letters. Each axis has its own frequency and the z axes carry gravity, so a swapped axis or side shows.
+ */
+export const accWristSignals = (): SyntheticSignal[] => (['s', 'd'] as const).flatMap((side, s) =>
+    (['x', 'y', 'z'] as const).map((axis, a) => ({
+        label: `${side}_wrist_${axis}`,
+        unit: 'g',
+        physical: [-8, 8] as [number, number],
+        samplesPerRecord: 100,
+        wave: axis === 'z' ? sum(sine(1 + s, 0.2), () => 1) : sine(2 + a + 3*s, 0.5),
+    }))
+)
+
 /** The nineteen electrodes of the 10-20 system, each with an alpha rhythm of its own frequency and phase. */
 export const eeg1020Signals = (): SyntheticSignal[] => [
     'Fp1', 'Fp2', 'F3', 'F4', 'C3', 'C4', 'P3', 'P4', 'O1', 'O2', 'F7', 'F8', 'T7', 'T8', 'P7', 'P8', 'Fz', 'Cz', 'Pz',
