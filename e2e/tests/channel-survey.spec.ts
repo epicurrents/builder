@@ -121,8 +121,11 @@ test('the survey measures every channel and follows its range as it is moved and
     for (const row of rows) {
         const i = channelIndex(row.label)
         expect(i, `channel ${row.label}`).toBeGreaterThanOrEqual(0)
-        // The spectrum's bins are 0.5 Hz apart, so the nearest bin is at most a quarter hertz off.
-        expect(Math.abs(parseFloat(row.frequency) - (8 + i/4)), `frequency of ${row.label}`).toBeLessThanOrEqual(0.26)
+        // The spectrum's bins are 0.5 Hz apart, so the nearest bin is at most a quarter hertz off. Below 10 Hz the bin
+        // is shown as it is; from 10 Hz on it is rounded to the whole hertz, up to half a hertz more.
+        const hz = 8 + i/4
+        const tolerance = hz < 10 ? 0.26 : 0.76
+        expect(Math.abs(parseFloat(row.frequency) - hz), `frequency of ${row.label}`).toBeLessThanOrEqual(tolerance)
         // A 30 µV sine over a 20 µV one at 0.5 Hz: 100 µV peak to peak, less what the high-pass filter takes.
         expect(row.amplitude, `amplitude of ${row.label}`).toMatch(/^\d+(\.\d)? µV$/)
         expect(parseFloat(row.amplitude), `amplitude of ${row.label}`).toBeGreaterThan(85)
