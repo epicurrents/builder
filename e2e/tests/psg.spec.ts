@@ -11,6 +11,7 @@ import { STUDY_SECONDS } from '../global-setup'
 import { c4m1Wave, spo2Wave } from '../fixtures/edf'
 import {
     attachWarnings,
+    chooseFromMontageMenu,
     collectProblems,
     openStudy,
     openStudyFromUrl,
@@ -127,13 +128,10 @@ test.describe('a continuous study', () => {
         await openStudy(page, 'psg-continuous.edf')
         expect((await settledState(page)).state).toBe('ready')
         await expect(page.getByText('Please wait...')).toBeHidden({ timeout: 15_000 })
-        // The select's label is a property, not an attribute, so the control is found by an option only it has.
-        const select = page.locator('wa-select').filter({ has: page.locator('wa-option[value="raw-signals"]') })
         // Away to the raw signals and back: the PSG montage has channels of modalities (oximetry, position) that the
         // EEG trace settings name no colour for, and drawing them must not depend on one.
         for (const label of ['Raw signals', 'As recorded']) {
-            await select.click()
-            await select.locator('wa-option', { hasText: label }).click()
+            await chooseFromMontageMenu(page, label)
             await expect.poll(() => withRecording(page, r => r.activeMontage?.label ?? 'Raw signals')).toBe(label)
             await page.waitForTimeout(500)
         }
@@ -147,15 +145,19 @@ test.describe('a continuous study', () => {
         await openStudy(page, 'psg-continuous.edf')
         expect((await settledState(page)).state).toBe('ready')
         await expect(page.getByText('Please wait...')).toBeHidden({ timeout: 15_000 })
-        const select = page.locator('wa-select').filter({ has: page.locator('wa-option[value="raw-signals"]') })
         /** The height of a channel's band on screen, as a fraction of the plot, by label. */
         const bands = () => withRecording(page, r => Object.fromEntries(
             r.activeMontage.channels.map((c: any) => [c.label, c.offset.top - c.offset.bottom])
         ) as Record<string, number>)
         const heights = {} as Record<string, Record<string, number>>
-        for (const label of ['As recorded', 'Sleep staging', 'Respiratory events']) {
-            await select.click()
-            await select.locator('wa-option', { hasText: label }).click()
+        // The task montages are offered under More montages, the montage the study opens on in its setup's group.
+        const montages: [string, string?][] = [
+            ['As recorded'],
+            ['Sleep staging', 'More montages'],
+            ['Respiratory events', 'More montages'],
+        ]
+        for (const [label, submenu] of montages) {
+            await chooseFromMontageMenu(page, label, submenu)
             await expect.poll(() => withRecording(page, r => r.activeMontage?.label)).toBe(label)
             heights[label] = await bands()
             await page.screenshot({ path: test.info().outputPath(`${label.toLowerCase().replace(/ /g, '-')}.png`) })

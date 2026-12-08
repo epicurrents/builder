@@ -13,6 +13,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { FIXTURE_DIR } from '../global-setup'
 import {
     attachWarnings,
+    chooseFromMontageMenu,
     collectProblems,
     sectionImporter,
     settledState,
@@ -54,18 +55,6 @@ const activeMontage = (page: Page) => withRecording(page, r => (r.activeMontage?
 /** Names of the active montage's channels that are shown. */
 const shownChannels = (page: Page) => withRecording(page, r => (r.activeMontage?.visibleChannels || [])
     .map((c: { name: string }) => c.name) as string[])
-
-/** Choose an item of the montage menu, in a submenu when one is named. */
-const chooseFromMontageMenu = async (page: Page, item: string, submenu?: string) => {
-    await page.locator('[data-component="menu-control"] button.trigger').click()
-    if (submenu) {
-        const parent = page.locator('[data-component="menu-control"] wa-dropdown-item', { hasText: submenu }).first()
-        await parent.hover()
-        await parent.locator('wa-dropdown-item', { hasText: item }).click()
-    } else {
-        await page.locator('[data-component="menu-control"] wa-dropdown-item', { hasText: item }).first().click()
-    }
-}
 
 /** Choose an item of the Edit menu's montage section. */
 const chooseFromEditMenu = async (page: Page, item: string) => {

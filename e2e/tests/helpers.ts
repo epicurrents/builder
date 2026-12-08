@@ -111,6 +111,24 @@ export const openStudyFromUrl = async (page: Page, url: string, query = '') => {
     return item
 }
 
+/**
+ * Choose an item of the viewer's montage menu, in a submenu when one is named. The menu is the menu control labelled
+ * `Montage`: setup groups first, then `Raw signals`, `More montages` and `Your montages`.
+ */
+export const chooseFromMontageMenu = async (page: Page, item: string, submenu?: string) => {
+    const control = page.locator('[data-component="menu-control"]').filter({
+        has: page.locator('button.trigger .label', { hasText: /^Montage$/ }),
+    })
+    await control.locator('button.trigger').click()
+    if (submenu) {
+        const parent = control.locator('wa-dropdown-item', { hasText: submenu }).first()
+        await parent.hover()
+        await parent.locator('wa-dropdown-item', { hasText: item }).click()
+    } else {
+        await control.locator('wa-dropdown-item', { hasText: item }).first().click()
+    }
+}
+
 /** Evaluate `fn` against the active recording, which must exist. */
 export const withRecording = <T, A>(page: Page, fn: (recording: any, arg: A) => T | Promise<T>, arg?: A) =>
     page.evaluate(async ({ source, arg }) => {
