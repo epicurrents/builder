@@ -200,7 +200,9 @@ Tagging `<edition>-v<major>.<minor>.<patch>` on `main` triggers [`.github/workfl
 
 ## Testing
 
-The packages use **Vitest**, each with its own `vitest.config.ts` and `tests/` directory; `npm run test` runs every package's suite via workspaces. The builder's scripts have no tests yet — see [ROADMAP.md](ROADMAP.md).
+The packages use **Vitest**, each with its own `vitest.config.ts` and `tests/` directory; `npm run test` runs every package's suite via workspaces. The builder's own scripts have a few tests under [scripts/tests/](scripts/tests/), run with `npm run test:scripts` on Node's built-in runner rather than Vitest, so they never sweep the workspace; most of the scripts are still untested, see [ROADMAP.md](ROADMAP.md).
+
+The edition build runs two gates before bundling, each also runnable alone: `npm run check:deps`, that every shared singleton is installed once, and `npm run check:workers`, that no built package resolves a URL against `import.meta.url`.
 
 Built editions have browser tests in [e2e/](e2e/README.md): Playwright against `dist/<edition>/`, run with `npm run test:e2e` after `build:edition`. The directory is a separate npm package rather than a workspace, so installing Playwright never touches the root lock. Fixtures are synthetic files written at test time; a real recording never goes in.
 

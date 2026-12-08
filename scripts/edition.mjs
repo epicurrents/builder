@@ -32,6 +32,9 @@ if (name) {
 // type-checks cleanly and then corrupts data at runtime, so this has to gate the build rather than
 // be a step someone remembers to run.
 run(`node ${path.join('scripts', 'depcheck.mjs')}`, rootDir)
+// A worker resolved against `import.meta.url` builds cleanly and can fail only when it starts, depending on the
+// bundler, so it gates the build for the same reason.
+run(`node ${path.join('scripts', 'workercheck.mjs')}`, rootDir)
 
 const vite = path.join(rootDir, 'node_modules', '.bin', 'vite')
 if (!fs.existsSync(vite)) {

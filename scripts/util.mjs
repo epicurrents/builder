@@ -131,6 +131,21 @@ export function deleteFolderRecursive (path) {
 }
 
 /**
+ * The packages installed in a package's own `node_modules/@epicurrents`, sorted by name. Each one shadows the
+ * workspace copy the package should resolve through, and a nested core gives every resource type two identities. An
+ * empty directory, which deleting the copies leaves behind, holds none.
+ * @param {string} pkgDir - The package's directory.
+ * @returns {string[]} - Names of the nested packages, without the scope.
+ */
+export function nestedEpicurrentsPackages (pkgDir) {
+    const scopeDir = path.join(pkgDir, 'node_modules', '@epicurrents')
+    if (!fs.existsSync(scopeDir) || !fs.lstatSync(scopeDir).isDirectory()) {
+        return []
+    }
+    return fs.readdirSync(scopeDir).filter(name => !name.startsWith('.')).sort()
+}
+
+/**
  * Get a list of package namespaces and names from a list of scopes passed as command line arguments.
  * Scopes can be passed as `namespace` or `namespace/package` to get all packages in a namespace or a specific package,
  * respectively.

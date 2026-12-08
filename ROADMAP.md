@@ -190,7 +190,7 @@ Tests and CI
 
 🟡 **Priority: yellow** — nothing currently gates a change to this repository.
 
-`.github/workflows/` has only the release workflow. There is no check on a pull request, and the builder has no tests of its own even though its scripts encode non-obvious rules — profile resolution, the public/non-public split, scope parsing, manifest pinning.
+`.github/workflows/` has only the release workflow. There is no check on a pull request, and the builder's scripts are mostly untested even though they encode non-obvious rules — profile resolution, the public/non-public split, scope parsing, manifest pinning. The tests that exist cover the nested-copy guard and the worker gate, under [scripts/tests/](scripts/tests/) on Node's built-in runner (`npm run test:scripts`); the ones below belong beside them.
 
 - **Profile and argument tests.** The public-profile guard and the scope/option parsing are exactly the kind of logic that fails silently: a mis-parsed option once made `--profile <name>` select nothing and exit successfully.
 - **An edition smoke test.** Build an edition in CI and assert the output shape — the lib, the stylesheet, `index.html` — and that a trimmed edition really does exclude the modules it did not select.
@@ -304,7 +304,7 @@ Every package now builds with Vite and imports its worker through `?worker&inlin
 
 Two things belong to the builder rather than the packages:
 
-- **Fail the edition build on `EMPTY_IMPORT_META`** rather than warning, so a package reintroducing the pattern cannot reach a release.
+- ✅ **Fail the edition build on the pattern** rather than letting it pass with a warning, so a package reintroducing it cannot reach a release. Closed 2026-12-08 by [scripts/workercheck.mjs](scripts/workercheck.mjs), which the edition build runs before bundling. It scans each package's built `dist/` for `new URL(…, import.meta.url)` instead of watching for `EMPTY_IMPORT_META`, because that warning is Rolldown's and the family builds with Vite 7, where Rollup rewrites the construct without a word; a check on the warning would never fire until the move to Vite 8. `onnx-service` and `onnx-models` are exempt for the reason above.
 - **Drop each package's worker registrar from `setup/workers/`.** Registering a factory that duplicates the package's own inlined worker ships the same bundle twice — core's entry and the `eeg-montage` override are already gone for that reason.
 
 The list that decides which worker bundles are copied names mostly packages that do not need it. `workerPackages` in [scripts/env.mjs](scripts/env.mjs) now names twelve, and ten of them inline their workers and so have no bundle to copy; only `pdf-reader` and `onnx-models` do. `onnx-models` was added when it was split out, because it is the package a consumer actually registers a model service from and it does not inline its worker. `onnx-service` is deliberately absent: it ships a worker of its own, but a model package supplies its own factory, so the generic worker is reached only by a direct subclass of `GenericOnnxService` and nothing has one.
@@ -468,7 +468,7 @@ The related manifest question is `"type"`. Every package emits ESM into `dist/` 
 `build:assets` can report success without building a package
 ------------------------------------------------------------
 
-🟠 **Priority: amber** — a silent skip in the command every other verification depends on.
+✅ **Closed 2026-12-08** — the guard reads the directory's contents through `nestedEpicurrentsPackages` in [scripts/util.mjs](scripts/util.mjs), and a refusal still lets the other packages build but makes the run exit 1, naming every package it refused and the copies inside each.
 
 [scripts/build.mjs](scripts/build.mjs) refuses to build a package that carries its own `node_modules/@epicurrents`, which is the right refusal: a nested core gives every resource type two identities, and the section on the declared ranges above records what that cost once already. But the guard tests whether the directory exists, not whether anything is in it, and the refusal is a `console.error` followed by `return` — the run continues, the other packages build, and the command exits 0.
 
