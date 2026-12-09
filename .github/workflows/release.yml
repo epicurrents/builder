@@ -22,6 +22,13 @@
 #
 # That guarantee is only as good as the `public` flags in scripts/env.mjs, which is
 # what the guard reads. Keep them in step with the repositories' actual visibility.
+#
+# Run by hand (`workflow_dispatch`, from `main`) it is a dry run: the same clone,
+# install and build for the edition named, with the result kept as a workflow
+# artifact and no release created. `npm run release:check` says a tag would build the
+# intended commits against the committed lock; only a build in a tree holding the
+# public packages alone says that build succeeds, and this is that tree. Run it
+# before tagging, since a tag that fails here has to be deleted and made again.
 
 name: Release edition
 
@@ -29,6 +36,12 @@ on:
   push:
     tags:
       - '*-v*.*.*'
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Edition to build as a dry run (a profile name, e.g. full). No release is created.
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -37,23 +50,39 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      # A dry run has no tag: it takes the edition from its input and a version that cannot be
+      # mistaken for a release's. The input is read from the environment, never interpolated
+      # into the script.
       - name: Parse the tag
         id: tag
+        env:
+          DRY_RUN_EDITION: ${{ inputs.edition }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          echo "edition=${TAG%-v*}" >> "$GITHUB_OUTPUT"
-          echo "version=${TAG#*-v}" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            if ! printf '%s' "${DRY_RUN_EDITION}" | grep -Eq '^[a-z0-9][a-z0-9-]*$'; then
+              echo "::error::The edition must be a profile name."
+              exit 1
+            fi
+            echo "edition=${DRY_RUN_EDITION}" >> "$GITHUB_OUTPUT"
+            echo "version=0.0.0-dryrun.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            echo "edition=${TAG%-v*}" >> "$GITHUB_OUTPUT"
+            echo "version=${TAG#*-v}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check out the builder
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # Holds for a dry run as well: one run from another branch would vouch for a commit no
+      # tag may point at.
       - name: Require the tag to be on main
         run: |
           git fetch --no-tags origin main
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::Release tags must point at a commit on main (reproducibility rule)."
+            echo "::error::Release tags and dry runs must build a commit on main (reproducibility rule)."
             exit 1
           fi
 
@@ -96,9 +125,20 @@ jobs:
           zip -r "../${EDITION}-${VERSION}.zip" .
           cp manifest.json "../${EDITION}-${VERSION}.manifest.json"
 
+      - name: Keep the dry-run build as a workflow artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.tag.outputs.edition }}-dryrun
+          path: |
+            dist/*.zip
+            dist/*.manifest.json
+          retention-days: 7
+
       # Pinned to a commit: a mutable tag on a third-party action is arbitrary code running with
       # `contents: write` on this repository.
       - name: Create the GitHub release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |

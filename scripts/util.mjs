@@ -58,6 +58,44 @@ export function parseArgs (argv = process.argv.slice(2)) {
     return { options, scopes }
 }
 /**
+ * Whether the module at `filename` is the script node was started with.
+ *
+ * Node resolves symbolic links for `import.meta.filename` and not for `process.argv[1]`, so the two are compared
+ * as real paths. Compared as written, a script started through a linked path would skip its command-line block
+ * and exit zero having done nothing, which for a check reads as a pass.
+ * @param {string} filename - The module's `import.meta.filename`.
+ */
+export function isMain (filename) {
+    const started = process.argv[1]
+    if (!started) {
+        return false
+    }
+    try {
+        return fs.realpathSync(started) === filename
+    } catch {
+        return false
+    }
+}
+/**
+ * Rewrite a git remote into its public HTTPS form.
+ *
+ * A manifest is published for other people to rebuild from, but the remote is read from whatever
+ * checkout happened to produce the build — typically SSH on a maintainer's machine, which nobody
+ * else can clone. The commit is the pin either way; this only makes the URL usable. The release check
+ * compares remotes in this form as well, so an SSH checkout of a public repository matches its registry URL.
+ * @param {string|null} url - Remote URL as git reports it.
+ */
+export function publicRemote (url) {
+    if (!url) {
+        return url
+    }
+    const ssh = url.match(/^(?:ssh:\/\/)?git@([^:/]+)[:/](.+?)(?:\.git)?$/)
+    if (ssh) {
+        return `https://${ssh[1]}/${ssh[2]}`
+    }
+    return url.replace(/\.git$/, '')
+}
+/**
  * Run a shell command, throwing an error that names the command when it fails.
  *
  * `execSync` takes no callback, so a trailing error handler passed to it is never called; a failing

@@ -53,7 +53,7 @@ Ordering matters. `util` is built before `epicurrents`, and within `epicurrents`
 Every workspace script takes the same two kinds of argument, parsed by `parseArgs` in `util.mjs`:
 
 - **Positional scopes** — a group (`epicurrents`) or a single package (`epicurrents/core`).
-- **Named options** — `--profile <name>` or `--profile=<name>`, `--manifest <file>`, `--include-private`.
+- **Named options** — `--profile <name>` or `--profile=<name>`, `--manifest <file>`, `--include-private`. `lock.mjs` and `releasecheck.mjs` take no scopes, only `--check` and `--no-fetch` respectively.
 
 Both forms of an option are accepted. Options that take a value consume the next argument, so the value is never mistaken for a scope — parsing this by hand is what once made `--profile <name>` select nothing and exit successfully.
 
@@ -72,10 +72,12 @@ Both forms of an option are accepted. Options that take a value consume the next
 | `standalone.mjs` | Write the standalone `index.html` into an edition's lib output. Normally invoked by `edition.mjs`. |
 | `manifest.mjs` | Record every package's exact commit for an edition into `dist/<edition>/manifest.json`. |
 | `profile.mjs` | Load and validate a profile, and resolve arguments into a package selection. Enforces the public/non-public rule. |
+| `lock.mjs` | Write the root lock for the public packages alone, resolved from their manifests in a temporary directory; `--check` compares without writing. Refuses a lock that nests a registry copy of a workspace package. |
+| `releasecheck.mjs` | Name what keeps a tag from building the local sources: a checkout with another origin, off its branch, dirty or not level with its remote, or a stale lock. `--no-fetch` skips the fetch. |
 | `typecheck.mjs` | `tsc --noEmit` over every present `util/*` and `epicurrents/*` package, with a ✓/✗ summary. |
 | `copy.mjs` | Copy compiled worker bundles into the interface. Also does explicit `--from`/`--to` copies for `prebuild` steps. |
 | `env.mjs` | The package registry and shared paths. |
-| `util.mjs` | Filesystem helpers, argument parsing, and the `run()` command wrapper. |
+| `util.mjs` | Filesystem helpers, argument parsing, the `run()` command wrapper, and `isMain()`, by which a script that is also imported tells it was started directly. |
 
 `run()` exists because `execSync` takes no callback: a trailing error handler passed to it is never called, and a failing command throws instead. `run()` turns that throw into a message naming the command, which callers annotate with what they were attempting.
 

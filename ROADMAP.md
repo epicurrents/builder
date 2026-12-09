@@ -190,7 +190,7 @@ Tests and CI
 
 🟡 **Priority: yellow** — nothing currently gates a change to this repository.
 
-`.github/workflows/` has only the release workflow. There is no check on a pull request, and the builder's scripts are mostly untested even though they encode non-obvious rules — profile resolution, the public/non-public split, scope parsing, manifest pinning. The tests that exist cover the nested-copy guard and the worker gate, under [scripts/tests/](scripts/tests/) on Node's built-in runner (`npm run test:scripts`); the ones below belong beside them.
+`.github/workflows/` has only the release workflow. There is no check on a pull request, and the builder's scripts are mostly untested even though they encode non-obvious rules — profile resolution, the public/non-public split, scope parsing, manifest pinning. The tests that exist cover the nested-copy guard, the worker gate, the public lock and the release check, under [scripts/tests/](scripts/tests/) on Node's built-in runner (`npm run test:scripts`); the ones below belong beside them.
 
 - **Profile and argument tests.** The public-profile guard and the scope/option parsing are exactly the kind of logic that fails silently: a mis-parsed option once made `--profile <name>` select nothing and exit successfully.
 - **An edition smoke test.** Build an edition in CI and assert the output shape — the lib, the stylesheet, `index.html` — and that a trimmed edition really does exclude the modules it did not select.

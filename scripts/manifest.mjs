@@ -26,6 +26,7 @@ import path from 'path'
 import { execSync } from 'child_process'
 import { packages, rootDir } from './env.mjs'
 import { getProfileArg, loadProfile, makePackageFilter } from './profile.mjs'
+import { publicRemote } from './util.mjs'
 
 const name = process.env.EPI_PROFILE || getProfileArg(process.argv.slice(2))
 const profile = name ? await loadProfile(name) : null
@@ -39,25 +40,6 @@ function git (dir, args) {
     } catch {
         return null
     }
-}
-
-/**
- * Rewrite a git remote into its public HTTPS form.
- *
- * A manifest is published for other people to rebuild from, but the remote is read from whatever
- * checkout happened to produce the build — typically SSH on a maintainer's machine, which nobody
- * else can clone. The commit is the pin either way; this only makes the URL usable.
- * @param {string|null} url - Remote URL as git reports it.
- */
-function publicRemote (url) {
-    if (!url) {
-        return url
-    }
-    const ssh = url.match(/^(?:ssh:\/\/)?git@([^:/]+)[:/](.+?)(?:\.git)?$/)
-    if (ssh) {
-        return `https://${ssh[1]}/${ssh[2]}`
-    }
-    return url.replace(/\.git$/, '')
 }
 
 /** Resolve the repo + pinned commit for a cloned package, or null if unavailable. */

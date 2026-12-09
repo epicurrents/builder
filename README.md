@@ -85,6 +85,13 @@ A profile also names the modalities its edition registers (`setup.activeModules`
 
 The manifest pins *sources*; the committed root `package-lock.json` pins the dependency graph, and the manifest records the builder commit the lock came from. The release workflow installs with `npm ci` so it cannot resolve anything the lock does not already name. Reproducing from a manifest alone is close but not guaranteed byte for byte, because the selection is wider than the manifest and leaves the packages it does not name at a branch head.
 
+**Before tagging**, two steps, in this order:
+
+1. `npm run release:check`. It refuses unless the builder and every public package are checked out from the repository the workflow clones, are on their release branch, hold no uncommitted change and are level with their remote, and the lock describes the public workspace. When it names the lock, `npm run lock:public` rewrites it from the public packages' manifests alone, in a temporary directory, so it works in a maintainer's tree that also carries private packages; commit and push the result. `lock:public` refuses a lock that nests a registry copy of a workspace package, which means a package declares a range its checked-out sibling does not satisfy.
+2. A dry run of the release workflow, from `main`: `gh workflow run release.yml -f edition=<name>`, or *Run workflow* on the Actions page. It clones, installs and builds exactly as a tag would and keeps the edition as a workflow artifact without creating a release. The check in step 1 confirms which commits and which lock a tag builds; only this build, in a tree without the private packages, confirms that they build.
+
+Tag when both pass.
+
 > `npm run build:app` builds the interface's *own* standalone app with every module, rather than a profile-selected edition, for quick demos. Editions are built with `build:edition`.
 
 ## Choosing which packages to build
